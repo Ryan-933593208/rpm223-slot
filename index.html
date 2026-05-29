@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPM226 Pay Anywhere x50</title>
+<style>
+:root { --bg1: #1a0033; --bg2: #330066; --border: gold; }
+body { margin: 0; padding: 10px; background: linear-gradient(135deg, var(--bg1), var(--bg2)); font-family: Arial; color: white; display: flex; flex-direction: column; align-items: center; min-height: 100vh; transition: 0.1s; }
+body.shake { animation: shake 0.5s; }
+body.flash { background: radial-gradient(circle, gold 0%, var(--bg1) 70%)!important; }
+@keyframes shake {
+ 0%, 100% { transform: translate(0, 0); }
+ 25% { transform: translate(-5px, 5px); }
+ 50% { transform: translate(5px, -5px); }
+ 75% { transform: translate(-5px, -5px); }
+}
+.logo { font-size: 28px; font-weight: bold; margin: 10px 0; color: gold; text-shadow: 0 0 15px gold; }
+.panel { background: rgba(0,0,0,0.5); padding: 10px 15px; border-radius: 12px; display: flex; gap: 12px; margin-bottom: 8px; border: 2px solid var(--border); font-size: 15px; font-weight: bold; }
+.koin { color: gold; }.skor { color: cyan; }.level { color: lime; }.fs { color: orange; }
+.controls { display: flex; gap: 6px; margin: 6px 0; flex-wrap: wrap; justify-content: center; align-items: center; }
+.controls button { padding: 6px 10px; background: #333; color: white; border: 2px solid #555; border-radius: 6px; font-size: 12px; }
+.controls.active { background: var(--border); color: black; }
+.speed-btn { padding: 8px 12px; font-size: 20px; }
+.buy-btn { background: linear-gradient(45deg, #ff3300, #ff8800); border: 2px solid #ffaa00; }
+.grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: rgba(0,0,0,0.6); padding: 8px; border-radius: 12px; border: 3px solid var(--border); margin: 8px 0; }
+.kotak { width: 52px; height: 52px; background: white; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 32px; overflow: hidden; transition: 0.3s; }
+.kotak.spinning span { display: block; animation: scrollDown 0.5s ease-in; }
+.kotak.win { animation: win 0.4s infinite alternate; background: gold!important; }
+.kotak.crack { animation: crack 0.3s; }
+@keyframes scrollDown { 0% { transform: translateY(-60px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+@keyframes win { 0% { transform: scale(1); } 100% { transform: scale(1.2) rotate(5deg); } }
+@keyframes crack { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(0) rotate(180deg); opacity: 0; } }
+.btn-main { padding: 14px 35px; font-size: 18px; background: linear-gradient(45deg, #ff00ff, var(--border)); color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; }
+.btn-main:disabled { opacity: 0.4; }
+#hasil { margin-top: 8px; font-size: 16px; font-weight: bold; height: 30px; text-align: center; transition: 0.2s; }
+#hasil.big { font-size: 28px; animation: pulse 0.5s infinite alternate; }
+@keyframes pulse { 0% { transform: scale(1); } 100% { transform: scale(1.2); } }
+.poin-list { font-size: 12px; background: rgba(0,0,0,0.4); padding: 8px; border-radius: 8px; margin: 8px 0; width: 100%; max-width: 340px; }
+.poin-list div { display: flex; justify-content: space-between; padding: 2px 0; }
+.footer { margin-top: 15px; font-size: 11px; color: #888; text-align: center; }
+</style>
+</head>
+<body>
+<div class="logo">RPM226 x50 EFFECT</div>
+
+<div class="panel">
+  <div class="koin">💰 <span id="koin">2000</span></div>
+  <div class="skor">🏆 <span id="skor">0</span></div>
+  <div class="level">⭐ Lv<span id="level">1</span></div>
+  <div class="fs">🌀 <span id="freeSpin">0</span></div>
+</div>
+
+<div class="poin-list">
+  <b>Poin 4 Simbol Sama Dimanapun:</b>
+  <div><span>🐒 Monyet</span><span>2x</span></div>
+  <div><span>🐕‍🦺 Anjing</span><span>40x</span></div>
+  <div><span>🐈 Kucing</span><span>8x</span></div>
+  <div><span>🐅 Harimau</span><span>25x</span></div>
+  <div><span>🐖 Babi</span><span>60x</span></div>
+  <div><span>🃏 WILD</span><span>50x + Multiplier FS 2x/5x/10x/50x</span></div>
+</div>
+
+<div class="controls">
+  Bet: <button onclick="setBet(10)" class="active" id="b10">10</button>
+  <button onclick="setBet(50)" id="b50">50</button>
+  <button onclick="setBet(100)" id="b100">100</button>
+  <button onclick="setBet(500)" id="b500">500</button>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="controls">
+  <button class="speed-btn" onclick="setSpeed('normal')" id="btnNormal">⚡❌</button>
+  <button class="btn-main" id="btn" onclick="kocok()">SPIN 10</button>
+  <button class="speed-btn" onclick="setSpeed('turbo')" id="btnTurbo">⚡</button>
+</div>
+
+<div class="controls">
+  <button class="buy-btn" onclick="beliNaga()">BELI NAGA 2000</button>
+</div>
+
+<div id="hasil"></div>
+<div class="footer">RPM226 Pay Anywhere - Koin Virtual 18+ Hiburan Saja</div>
+
+<script>
+const simbol = ['🐒','🐕‍🦺','🐈','🐅','🐖','🐉','🃏'];
+const poin = { '🐒':2, '🐕‍🦺':40, '🐈':8, '🐅':25, '🐖':60, '🐉':0, '🃏':50 };
+const multipliers = [2,5,10,50];
+
+let koin = parseInt(localStorage.getItem('rpm226_koin')) || 2000;
+let skor = parseInt(localStorage.getItem('rpm226_skor')) || 0;
+let level = parseInt(localStorage.getItem('rpm226_level')) || 1;
+let xp = parseInt(localStorage.getItem('rpm226_xp')) || 0;
+let freeSpin = parseInt(localStorage.getItem('rpm226_fs')) || 0;
+let bet = 10;
+let speed = 'normal';
+let audioCtx;
+let currentMultiplier = 1;
+
+document.getElementById('koin').textContent = koin;
+document.getElementById('skor').textContent = skor;
+document.getElementById('level').textContent = level;
+document.getElementById('xp').textContent = `${xp}/${level*100}`;
+document.getElementById('freeSpin').textContent = freeSpin;
+setSpeed('normal'); updateBtn();
+
+const grid = document.getElementById('grid');
+for(let i = 0; i < 25; i++) {
+  const div = document.createElement('div');
+  div.className = 'kotak';
+  div.id = 'k' + i;
+  div.innerHTML = `<span>${simbol[Math.floor(Math.random() * simbol.length)]}</span>`;
+  grid.appendChild(div);
+}
+
+function playBeep() {
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.frequency.value = 800; gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+}
+
+function playDuarr() {
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.6);
+  gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.7);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.7);
+}
+
+// Efek khusus x50
+function playMegaWin() {
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  for(let i = 0; i < 5; i++) {
+    setTimeout(() => {
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.frequency.value = 200 + i * 100;
+      gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+    }, i * 150);
+  }
+}
+
+function setSpeed(s) {
+  speed = s;
+  document.getElementById('btnNormal').classList.remove('active');
+  document.getElementById('btnTurbo').classList.remove('active');
+  document.getElementById('btn' + s.charAt(0).toUpperCase() + s.slice(1)).classList.add('active');
+}
+
+function setBet(n) {
+  bet = n;
+  document.querySelectorAll('.controls button').forEach(b => b.classList.remove('active'));
+  document.getElementById('b' + n).classList.add('active');
+  updateBtn();
+}
+
+function updateBtn() {
+  document.getElementById('btn').textContent = freeSpin > 0? `FREE SPIN ${freeSpin}` : `SPIN ${bet}`;
+}
+
+function beliNaga() {
+  if(koin < 2000) { hasil('❌ Koin 2000 kurang!', 'red'); return; }
+  koin -= 2000;
+  freeSpin += 10;
+  playDuarr();
+  updateUI();
+  hasil('🐉 BELI NAGA! +10 Free Spin', 'gold');
+}
+
+function kocok() {
+  if(freeSpin === 0 && koin < bet) { hasil('❌ Koin kurang!', 'red'); return; }
+  if(freeSpin === 0) koin -= bet; else freeSpin--;
+
+  currentMultiplier = freeSpin >= 0? multipliers[Math.floor(Math.random() * multipliers.length)] : 1;
+
+  const btn = document.getElementById('btn');
+  btn.disabled = true;
+  hasil(freeSpin >= 0? `Free Spin x${currentMultiplier}` : 'Mengocok...', 'white');
+  document.getElementById('hasil').classList.remove('big');
+
+  spinAwal();
+}
+
+function spinAwal() {
+  const kotak = document.querySelectorAll('.kotak');
+  let selesai = 0;
+  let delayKolom = speed === 'turbo'? 50 : 150;
+
+  kotak.forEach(k => { k.classList.remove('win','crack'); k.style.background = 'white'; });
+
+  for(let col = 0; col < 5; col++) {
+    setTimeout(() => {
+      for(let row = 0; row < 5; row++) {
+        let idx = row * 5 + col;
+        let k = kotak[idx];
+        k.classList.add('spinning');
+        setTimeout(() => {
+          k.innerHTML = `<span>${simbol[Math.floor(Math.random() * simbol.length)]}</span>`;
+        }, 250);
+        setTimeout(() => {
+          k.classList.remove('spinning');
+          selesai++;
+          if(selesai === 25) {
+            playBeep();
+            cekPayAnywhere();
+          }
+        }, 500);
+      }
+    }, col * delayKolom);
+  }
+}
+
+function cekPayAnywhere() {
+  const kotak = document.querySelectorAll('.kotak');
+  let hitung = {};
+  let indeksPerSimbol = {};
+
+  kotak.forEach((k, i) => {
+    let s = k.textContent;
+    if(s === '🐉') return;
+    if(!hitung[s]) {
+      hitung[s] = 0;
+      indeksPerSimbol[s] = [];
+    }
+    hitung[s]++;
+    indeksPerSimbol[s].push(i);
+  });
+
+  let menang = false;
+  let totalPoin = 0;
+  let indeksMenang = [];
+  let simbolMenang = '';
+
+  for(let s in hitung) {
+    let jumlahSimbol = hitung[s];
+    let jumlahWild = hitung['🃏'] || 0;
+    let total = jumlahSimbol + jumlahWild;
+
+    if(total >= 4 && s!== '🃏') {
+      menang = true;
+      simbolMenang = s;
+      let bayar = bet * poin[s] * currentMultiplier;
+      totalPoin += bayar;
+
+      indeksMenang = indeksPerSimbol[s].slice(0, 4 - jumlahWild);
+      if(jumlahWild > 0) indeksMenang = indeksMenang.concat(indeksPerSimbol['🃏'].slice(0, 4 - jumlahSimbol));
+
+      indeksMenang.forEach(i => kotak[i].classList.add('win'));
+      break;
+    }
+  }
+
+  if(menang) {
+    koin += totalPoin;
+    skor += totalPoin;
+    xp += totalPoin;
+
+    // EFEK KHUS X50
+    if(currentMultiplier === 50) {
+      document.body.classList.add('shake', 'flash');
+      document.getElementById('hasil').classList.add('big');
+      playMegaWin();
+      setTimeout(() => document.body.classList.remove('shake', 'flash'), 600);
+      hasil(`💥 MEGA WIN x50! ${simbolMenang} x4 = ${totalPoin} KOI N 💥`, 'gold');
+    } else {
+      hasil(`🔥 ${simbolMenang} x4 = ${totalPoin} koin x${currentMultiplier}!`, 'gold');
+    }
+
+    setTimeout(() => pecahDanTumble(indeksMenang), 700);
+  } else {
+    cekNaga();
+    btnRelease();
+    updateUI();
+  }
+}
+
+function pecahDanTumble(indeks) {
+  const kotak = document.querySelectorAll('.kotak');
+  indeks.forEach(i => kotak[i].classList.add('crack'));
+
+  setTimeout(() => {
+    indeks.forEach(i => {
+      kotak[i].classList.remove('crack','win');
+      kotak[i].innerHTML = `<span>${simbol[Math.floor(Math.random() * simbol.length)]}</span>`;
+      kotak[i].style.background = 'white';
+    });
+    setTimeout(cekPayAnywhere, 300);
+  }, 300);
+}
+
+function cekNaga() {
+  const kotak = document.querySelectorAll('.kotak');
+  let jumlahNaga = 0;
+  kotak.forEach(k => { if(k.textContent === '🐉') jumlahNaga++; });
+
+  if(jumlahNaga === 3) {
+    freeSpin += 10;
+    playBeep();
+    hasil(`🐉 STARTER 3 Naga = +10 Free Spin!`, 'lime');
+  }
+  if(jumlahNaga >= 4) {
+    freeSpin += 20;
+    playDuarr();
+    hasil(`🐉 DUARR! 4 Naga = +20 Free Spin!`, 'gold');
+  }
+}
+
+function btnRelease() {
+  document.getElementById('btn').disabled = false;
+  updateBtn();
+  cekLevel();
+}
+
+function cekLevel() {
+  const needXP = level * 100;
+  if(xp >= needXP) {
+    xp -= needXP; level++; koin += level * 100;
+    hasil(`🎊 NAIK LEVEL ${level}! +${level*100} koin`, 'cyan');
+  }
+}
+
+function updateUI() {
+  document.getElementById('koin').textContent = koin;
+  document.getElementById('skor').textContent = skor;
+  document.getElementById('level').textContent = level;
+  document.getElementById('xp').textContent = `${xp}/${level*100}`;
+  document.getElementById('freeSpin').textContent = freeSpin;
+  localStorage.setItem('rpm226_koin', koin);
+  localStorage.setItem('rpm226_skor', skor);
+  localStorage.setItem('rpm226_xp', xp);
+  localStorage.setItem('rpm226_level', level);
+  localStorage.setItem('rpm226_fs', freeSpin);
+}
+
+function hasil(txt, color) {
+  document.getElementById('hasil').textContent = txt;
+  document.getElementById('hasil').style.color = color;
+}
+</script>
+</body>
+</html>
